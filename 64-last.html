@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>易經六十四卦工具箱</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary: #2c3e50;
+            --accent: #d32f2f;
+            --active-tab: #2980b9;
+            --song-bg: #fdf6e3;
+            --song-text: #5d4037;
+        }
+        body {
+            font-family: "Microsoft JhengHei", "Segoe UI", sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .main-wrapper {
+            width: 100%;
+            max-width: 550px;
+        }
+
+        /* 分頁標籤 */
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            padding: 5px;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #666;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+        .tab.active {
+            background: white;
+            color: var(--active-tab);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            text-align: center;
+            display: none;
+        }
+        .container.active-mode {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        h2 { color: var(--primary); margin-top: 0; margin-bottom: 15px;}
+        
+        /* 通用控制項 */
+        .controls {
+            background: #fafafa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        label { display: block; font-size: 14px; color: #555; font-weight: bold; margin-top: 10px; margin-bottom: 5px; }
+        select, input[type=color] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .row { display: flex; gap: 15px; margin-bottom: 10px; }
+        .col { flex: 1; }
+
+        /* 資訊標籤樣式 */
+        .status-tag {
+            display: inline-block;
+            background: #e9f7ef;
+            color: #27ae60;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            border: 1px solid #d4edda;
+            margin-top: 5px;
+        }
+
+        /* 預覽框 */
+        .preview-box {
+            margin: 20px auto;
+            width: 200px;
+            height: 260px;
+            border: 2px dashed #e0e0e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+
+        /* 序卦歌區塊樣式 */
+        .song-panel {
+            margin-top: 30px;
+            background-color: var(--song-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e6dbb9;
+            text-align: center;
+        }
+        .song-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #8d6e63;
+            margin-bottom: 10px;
+            border-bottom: 1px dashed #d7ccc8;
+            padding-bottom: 8px;
+            display: inline-block;
+        }
+        .song-content {
+            font-size: 15px;
+            line-height: 1.8;
+            color: var(--song-text);
+            font-weight: 500;
+            white-space: pre-line;
+        }
+        .song-note {
+            font-size: 12px;
+            color: #a1887f;
+            margin-top: 8px;
+        }
+
+        /* 猜謎模式樣式 */
+        .riddle-actions { 
+            margin-top: 20px; 
+            display: grid; 
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px; 
+        }
+        .btn-big { flex: 1; padding: 15px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
+        .btn-question { background-color: #f39c12; }
+        .btn-hint { background-color: #3498db; }
+        .btn-hint:hover { background-color: #2980b9; }
+        .btn-answer { background-color: #34495e; }
+        
+        .riddle-choices { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 10px; 
+            margin-bottom: 15px;
+        }
+        .choice-btn {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            transition: 0.2s;
+            text-align: center;
+        }
+        .choice-btn:hover { background: #f0f0f0; border-color: #aaa; }
+        .choice-btn.correct { background: #e6ffe6; border-color: #2ecc71; color: #2ecc71; }
+        .choice-btn.incorrect { background: #ffe6e6; border-color: #e74c3c; color: #e74c3c; }
+
+        .answer-card { margin-top: 20px; padding: 15px; background: #e8f6f3; border-radius: 8px; border-left: 5px solid #1abc9c; text-align: left; display: none; }
+        .answer-card.show { display: block; animation: slideUp 0.4s; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        textarea { width: 100%; height: 80px; margin-top: 10px; }
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        button.sm { flex: 1; padding: 10px; border: none; border-radius: 6px; cursor: pointer; color: white; font-weight: bold;}
+        .btn-dl { background-color: #27ae60; }
+        .btn-cp { background-color: #2980b9; }
+
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('generator')">🎨 製圖模式</div>
+        <div class="tab" onclick="switchTab('riddle')">❓ 猜謎道場</div>
+    </div>
+
+    <div id="generator" class="container active-mode">
+        <h2>六十四卦 SVG 生成器</h2>
+        <div class="controls">
+            <label>選單排序方式</label>
+            <select id="sortSelect">
+                <option value="palace">1. 依宮位排列 </option>
+                <option value="sequence">2. 依卦序排列 </option>
+            </select>
+            
+            <label>選擇卦象</label>
+            <select id="hexSelect"></select>
+            
+            <div style="text-align: right;">
+                <span id="genInfoTag" class="status-tag">--</span>
+            </div>
+
+            <div class="row">
+                <div class="col"><label>基本色</label><input type="color" id="baseColor" value="#000000"></div>
+                <div class="col"><label>標示色</label><input type="color" id="hlColor" value="#D32F2F"></div>
+            </div>
+            <div>
+                <input type="checkbox" id="showName" checked> <label for="showName" style="display:inline">圖片顯示卦名</label>
+            </div>
+        </div>
+        
+        <div id="genPreview" class="preview-box"></div>
+        <textarea id="codeArea" readonly onclick="this.select()"></textarea>
+        <div class="btn-group">
+            <button class="sm btn-cp" onclick="copyCode()">複製 XML 代碼</button>
+            <button class="sm btn-dl" onclick="downloadSVG()">下載 SVG 圖片</button>
+        </div>
+
+        <div class="song-panel">
+            <div class="song-title">《乾坤卦名次序歌》 朱熹</div>
+            <div class="song-content">
+                乾坤屯蒙需訟師，比小畜兮履泰否。
+                同人大有謙豫隨，蠱臨觀兮噬嗑賁。
+                剝復無妄大畜頤，大過坎離三十備。
+                
+                咸恆遯兮及大壯，晉與明夷家人睽。
+                蹇解損益夬姤萃，升困井革鼎震繼。
+                艮漸歸妹豐旅巽，兌渙節兮中孚至。
+                小過既濟兼未濟，是為下經三十四。
+            </div>
+            <div class="song-note">（上經三十卦，下經三十四卦）</div>
+        </div>
+    </div>
+
+    <div id="riddle" class="container">
+        <h2>易經猜謎道場</h2>
+        <p style="color:#666; font-size:14px;">看卦象，猜卦名！(紅線提示世應規則)</p>
+        
+        <div id="riddlePreview" class="preview-box" style="border-color: #f39c12;">
+            <span style="color:#ccc">請點擊「隨機出題」</span>
+        </div>
+
+        <div id="hintOptions" style="margin-top: 15px; display: none;">
+            <p style="font-weight: bold; margin-bottom: 10px;">請選擇正確的卦名：</p>
+            <div id="choicesContainer" class="riddle-choices">
+                </div>
+        </div>
+        <div id="answerBox" class="answer-card">
+            <div style="font-size: 22px; font-weight: bold; color: #2c3e50; margin-bottom: 5px;" id="ansTitle">?</div>
+            <div style="font-size: 15px; color: #555;" id="ansDetail">?</div>
+        </div>
+
+        <div class="riddle-actions">
+            <button class="btn-big btn-question" onclick="nextRiddle()">🎲 隨機出題</button>
+            <button class="btn-big btn-hint" onclick="getHint()">💡 取得提示 (4 選 1)</button>
+            <button class="btn-big btn-answer" onclick="showAnswer()">👁️ 揭曉答案</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === 卦象資料 (包含京房八宮資訊) ===
+    const hexagrams = [
+        {id:1, name:"乾為天", code:"111111", p:"乾宮", idx:0}, {id:44, name:"天風姤", code:"011111", p:"乾宮", idx:1},
+        {id:33, name:"天山遯", code:"001111", p:"乾宮", idx:2}, {id:12, name:"天地否", code:"000111", p:"乾宮", idx:3},
+        {id:20, name:"風地觀", code:"000011", p:"乾宮", idx:4}, {id:23, name:"山地剝", code:"000001", p:"乾宮", idx:5},
+        {id:35, name:"火地晉", code:"000101", p:"乾宮", idx:6}, {id:14, name:"火天大有", code:"111101", p:"乾宮", idx:7},
+        {id:29, name:"坎為水", code:"010010", p:"坎宮", idx:0}, {id:60, name:"水澤節", code:"110010", p:"坎宮", idx:1},
+        {id:3, name:"水雷屯", code:"100010", p:"坎宮", idx:2}, {id:63, name:"水火既濟", code:"101010", p:"坎宮", idx:3},
+        {id:49, name:"澤火革", code:"101110", p:"坎宮", idx:4}, {id:55, name:"雷火豐", code:"101100", p:"坎宮", idx:5},
+        {id:36, name:"地火明夷", code:"101000", p:"坎宮", idx:6}, {id:7, name:"地水師", code:"010000", p:"坎宮", idx:7},
+        {id:52, name:"艮為山", code:"001001", p:"艮宮", idx:0}, {id:22, name:"山火賁", code:"101001", p:"艮宮", idx:1},
+        {id:26, name:"山天大畜", code:"111001", p:"艮宮", idx:2}, {id:41, name:"山澤損", code:"110001", p:"艮宮", idx:3},
+        {id:38, name:"火澤睽", code:"110101", p:"艮宮", idx:4}, {id:10, name:"天澤履", code:"110111", p:"艮宮", idx:5},
+        {id:61, name:"風澤中孚", code:"110011", p:"艮宮", idx:6}, {id:53, name:"風山漸", code:"001011", p:"艮宮", idx:7},
+        {id:51, name:"震為雷", code:"100100", p:"震宮", idx:0}, {id:16, name:"雷地豫", code:"000100", p:"震宮", idx:1},
+        {id:40, name:"雷水解", code:"010100", p:"震宮", idx:2}, {id:32, name:"雷風恆", code:"011100", p:"震宮", idx:3},
+        {id:46, name:"地風升", code:"011000", p:"震宮", idx:4}, {id:48, name:"水風井", code:"011010", p:"震宮", idx:5},
+        {id:28, name:"澤風大過", code:"011110", p:"震宮", idx:6}, {id:17, name:"澤雷隨", code:"100110", p:"震宮", idx:7},
+        {id:57, name:"巽為風", code:"011011", p:"巽宮", idx:0}, {id:9, name:"風天小畜", code:"111011", p:"巽宮", idx:1},
+        {id:37, name:"風火家人", code:"101011", p:"巽宮", idx:2}, {id:42, name:"風雷益", code:"100011", p:"巽宮", idx:3},
+        {id:25, name:"天雷無妄", code:"100111", p:"巽宮", idx:4}, {id:21, name:"火雷噬嗑", code:"100101", p:"巽宮", idx:5},
+        {id:27, name:"山雷頤", code:"100001", p:"巽宮", idx:6}, {id:18, name:"山風蠱", code:"011001", p:"巽宮", idx:7},
+        {id:30, name:"離為火", code:"101101", p:"離宮", idx:0}, {id:56, name:"火山旅", code:"001101", p:"離宮", idx:1},
+        {id:50, name:"火風鼎", code:"011101", p:"離宮", idx:2}, {id:64, name:"火水未濟", code:"010101", p:"離宮", idx:3},
+        {id:4, name:"山水蒙", code:"010001", p:"離宮", idx:4}, {id:59, name:"風水渙", code:"010011", p:"離宮", idx:5},
+        {id:6, name:"天水訟", code:"010111", p:"離宮", idx:6}, {id:13, name:"天火同人", code:"101111", p:"離宮", idx:7},
+        {id:2, name:"坤為地", code:"000000", p:"坤宮", idx:0}, {id:24, name:"地雷復", code:"100000", p:"坤宮", idx:1},
+        {id:19, name:"地澤臨", code:"110000", p:"坤宮", idx:2}, {id:11, name:"地天泰", code:"111000", p:"坤宮", idx:3},
+        {id:34, name:"雷天大壯", code:"111100", p:"坤宮", idx:4}, {id:43, name:"澤天夬", code:"111110", p:"坤宮", idx:5},
+        {id:5, name:"水天需", code:"111010", p:"坤宮", idx:6}, {id:8, name:"水地比", code:"000010", p:"坤宮", idx:7},
+        {id:58, name:"兌為澤", code:"110110", p:"兌宮", idx:0}, {id:47, name:"澤水困", code:"010110", p:"兌宮", idx:1},
+        {id:45, name:"澤地萃", code:"000110", p:"兌宮", idx:2}, {id:31, name:"澤山咸", code:"001110", p:"兌宮", idx:3},
+        {id:39, name:"水山蹇", code:"001010", p:"兌宮", idx:4}, {id:15, name:"地山謙", code:"001000", p:"兌宮", idx:5},
+        {id:62, name:"雷山小過", code:"001100", p:"兌宮", idx:6}, {id:54, name:"雷澤歸妹", code:"110100", p:"兌宮", idx:7}
+    ];
+
+    // 世應規則 (idx 是世數，陣列中是需要標示紅色的爻，從下往上 0-5)
+    const rules = {
+        0: [], 1: [0], 2: [0,1], 3: [0,1,2], 4: [0,1,2,3], 5: [0,1,2,3,4], 6: [3], 7: [0,1,2]
+    };
+    const posNames = ["本宮卦","一世卦","二世卦","三世卦","四世卦","五世卦","遊魂卦","歸魂卦"];
+
+    // === DOM 引用 ===
+    let currentRiddleHex = null;
+
+    const sel = document.getElementById('hexSelect');
+    const sortSelect = document.getElementById('sortSelect');
+    const baseInp = document.getElementById('baseColor');
+    const hlInp = document.getElementById('hlColor');
+    const nameCheck = document.getElementById('showName');
+    const genInfoTag = document.getElementById('genInfoTag');
+    
+    const genPreview = document.getElementById('genPreview');
+    const codeArea = document.getElementById('codeArea');
+    
+    const riddlePreview = document.getElementById('riddlePreview');
+    const ansBox = document.getElementById('answerBox');
+    const ansTitle = document.getElementById('ansTitle');
+    const ansDetail = document.getElementById('ansDetail');
+    const hintOptions = document.getElementById('hintOptions');
+    const choicesContainer = document.getElementById('choicesContainer');
+
+
+    // === 製圖模式功能 ===
+
+    /**
+     * 根據選擇的模式填充卦象下拉選單
+     * @param {string} mode - 'palace' (宮位) 或 'sequence' (卦序)
+     * @param {number} currentId - 當前選中的卦 ID
+     */
+    function populateHexSelect(mode, currentId) {
+        const container = document.getElementById('hexSelect');
+        container.innerHTML = '';
+        
+        let sortedHexagrams = [...hexagrams];
+
+        if (mode === 'palace') {
+            // 模式 1: 依宮位排列
+            sortedHexagrams.sort((a, b) => {
+                const palaceOrder = ["乾宮","坎宮","艮宮","震宮","巽宮","離宮","坤宮","兌宮"];
+                const pA = palaceOrder.indexOf(a.p);
+                const pB = palaceOrder.indexOf(b.p);
+                if (pA < pB) return -1;
+                if (pA > pB) return 1;
+                return a.idx - b.idx;
+            });
+        } else if (mode === 'sequence') {
+            // 模式 2: 依卦序排列
+            sortedHexagrams.sort((a, b) => a.id - b.id);
+        }
+
+        // 重新填充選單元素
+        if (mode === 'palace') {
+            let grp = "";
+            let grpEl = null;
+            sortedHexagrams.forEach(h => {
+                if(h.p !== grp) {
+                    grp = h.p;
+                    grpEl = document.createElement('optgroup');
+                    grpEl.label = grp;
+                    container.appendChild(grpEl);
+                }
+                let opt = document.createElement('option');
+                opt.value = h.id;
+                opt.innerText = `${h.id}. ${h.name}`;
+                if (h.id === currentId) opt.selected = true;
+                grpEl.appendChild(opt);
+            });
+        } else {
+            sortedHexagrams.forEach(h => {
+                let opt = document.createElement('option');
+                opt.value = h.id;
+                opt.innerText = `${h.id.toString().padStart(2, '0')}. ${h.name}`;
+                if (h.id === currentId) opt.selected = true;
+                container.appendChild(opt);
+            });
+        }
+    }
+
+    /**
+     * 處理排序模式變更
+     */
+    function handleSortChange() {
+        const currentId = parseInt(sel.value || 1); 
+        const mode = sortSelect.value;
+        populateHexSelect(mode, currentId);
+        renderGenerator();
+    }
+    
+    /**
+     * 產生卦象 SVG 程式碼
+     * @param {object} hex - 卦象物件
+     * @param {boolean} isRiddleMode - 是否為猜謎模式 (不顯示卦名)
+     * @returns {string} SVG 程式碼
+     */
+    function getSVGString(hex, isRiddleMode) {
+        const baseC = baseInp.value;
+        const hlC = hlInp.value;
+        const showText = isRiddleMode ? false : nameCheck.checked;
+        
+        const width = 100;
+        const lineHeight = 15;
+        const gap = 8; 
+        const contentH = (lineHeight * 6) + (gap * 5);
+        
+        // **修改處 1：調整文字與圖形的間距**
+        const textSpacing = 25; // 增加間距
+        const textHeight = 30; // 預估文字佔用高度
+
+        // 根據是否有文字計算總高
+        const totalHeightWithoutText = contentH + 30;
+        const height = showText ? totalHeightWithoutText + textSpacing + textHeight : totalHeightWithoutText;
+        
+        const startY = showText ? 15 : (height - contentH) / 2;
+
+        const activeLines = rules[hex.idx];
+        let rects = "";
+
+        for(let i=0; i<6; i++) {
+            let y = startY + (5 - i) * (lineHeight + gap);
+            let color = activeLines.includes(i) ? hlC : baseC;
+            let isYang = hex.code[i] === '1';
+            if(isYang) {
+                rects += `  <rect x="0" y="${y}" width="100" height="${lineHeight}" fill="${color}" />\n`;
+            } else {
+                rects += `  <rect x="0" y="${y}" width="45" height="${lineHeight}" fill="${color}" />\n`;
+                rects += `  <rect x="55" y="${y}" width="45" height="${lineHeight}" fill="${color}" />\n`;
+            }
+        }
+
+        if(showText) {
+            // **修改處 2：調整文字的 Y 座標以增加間距**
+            const textY = startY + contentH + textSpacing;
+            rects += `  <text x="50" y="${textY}" text-anchor="middle" font-family="'Microsoft JhengHei', sans-serif" font-size="18" font-weight="bold" fill="${baseC}">${hex.name}</text>\n`;
+        }
+
+        return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">\n${rects}</svg>`;
+    }
+
+    /**
+     * 渲染製圖模式的 SVG 和資訊
+     */
+    function renderGenerator() {
+        const hexId = parseInt(sel.value);
+        const hex = hexagrams.find(x => x.id === hexId);
+        if(!hex) return;
+        
+        genInfoTag.innerText = `${hex.p} — ${posNames[hex.idx]}`;
+
+        const svg = getSVGString(hex, false);
+        genPreview.innerHTML = svg;
+        codeArea.value = svg;
+    }
+
+    /**
+     * 下載 SVG 檔案
+     */
+    function downloadSVG() {
+        const hexId = parseInt(sel.value);
+        const hex = hexagrams.find(x => x.id === hexId);
+        const blob = new Blob([codeArea.value], {type: 'image/svg+xml'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${hex.id.toString().padStart(2,'0')}_${hex.name}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    /**
+     * 複製 SVG 程式碼到剪貼簿
+     */
+    function copyCode() {
+        codeArea.select();
+        document.execCommand('copy');
+        alert("已複製代碼！");
+    }
+
+    // === 猜謎模式功能 ===
+
+    /**
+     * 隨機出題
+     */
+    function nextRiddle() {
+        const randIdx = Math.floor(Math.random() * hexagrams.length);
+        currentRiddleHex = hexagrams[randIdx];
+        
+        ansBox.classList.remove('show');
+        hintOptions.style.display = 'none';
+        choicesContainer.innerHTML = '';
+        hintOptions.style.pointerEvents = 'auto';
+
+        const svg = getSVGString(currentRiddleHex, true);
+        riddlePreview.innerHTML = svg;
+    }
+
+    /**
+     * 取得提示 (生成 4 選 1 選項)
+     */
+    function getHint() {
+        if (!currentRiddleHex) {
+            alert("請先點擊「隨機出題」！");
+            return;
+        }
+
+        ansBox.classList.remove('show');
+        hintOptions.style.display = 'block';
+
+        const correctHex = currentRiddleHex;
+        let choices = [correctHex];
+        let incorrectCount = 0;
+        
+        // 選擇 3 個不重複的錯誤卦象作為干擾項
+        while (incorrectCount < 3) {
+            const randIdx = Math.floor(Math.random() * hexagrams.length);
+            const potentialChoice = hexagrams[randIdx];
+            
+            if (!choices.some(h => h.id === potentialChoice.id)) {
+                choices.push(potentialChoice);
+                incorrectCount++;
+            }
+        }
+        
+        // 隨機洗牌
+        for (let i = choices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [choices[i], choices[j]] = [choices[j], choices[i]];
+        }
+
+        // 渲染按鈕
+        choicesContainer.innerHTML = '';
+        choices.forEach(h => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerText = `${h.id}. ${h.name}`;
+            btn.dataset.id = h.id;
+            btn.onclick = () => handleChoice(btn, h.id === correctHex.id);
+            choicesContainer.appendChild(btn);
+        });
+    }
+
+    /**
+     * 處理選擇題點擊
+     * @param {HTMLElement} clickedButton - 被點擊的按鈕元素
+     * @param {boolean} isCorrect - 答案是否正確
+     */
+    function handleChoice(clickedButton, isCorrect) {
+        document.querySelectorAll('.choice-btn').forEach(btn => {
+            btn.classList.remove('correct', 'incorrect');
+        });
+        
+        if (isCorrect) {
+            clickedButton.classList.add('correct');
+            ansTitle.innerText = `✅ 正確！ (${currentRiddleHex.id}. ${currentRiddleHex.name})`;
+            ansDetail.innerText = `恭喜答對！${currentRiddleHex.p} — ${posNames[currentRiddleHex.idx]}`;
+            ansBox.classList.add('show');
+            hintOptions.style.pointerEvents = 'none'; 
+        } else {
+            clickedButton.classList.add('incorrect');
+        }
+    }
+
+    /**
+     * 揭曉答案
+     */
+    function showAnswer() {
+        if(!currentRiddleHex) {
+            alert("請先點擊「隨機出題」");
+            return;
+        }
+        hintOptions.style.display = 'none';
+
+        ansTitle.innerText = `${currentRiddleHex.id}. ${currentRiddleHex.name}`;
+        ansDetail.innerText = `${currentRiddleHex.p} — ${posNames[currentRiddleHex.idx]}`;
+        ansBox.classList.add('show');
+    }
+
+    // === 通用功能 ===
+
+    /**
+     * 分頁切換
+     * @param {string} mode - 要切換到的模式 ID ('generator' 或 'riddle')
+     */
+    function switchTab(mode) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        const clickedTab = event.currentTarget || event.target;
+        clickedTab.classList.add('active');
+        document.querySelectorAll('.container').forEach(c => c.classList.remove('active-mode'));
+        document.getElementById(mode).classList.add('active-mode');
+    }
+
+    // === 啟動與事件監聽 ===
+    
+    // 1. 初始填充選單
+    populateHexSelect(sortSelect.value, 1);
+    
+    // 2. 設置事件監聽器
+    sortSelect.addEventListener('change', handleSortChange);
+    sel.addEventListener('change', renderGenerator);
+    // 顏色和顯示選項變更時，重新渲染
+    baseInp.addEventListener('input', () => { renderGenerator(); if(currentRiddleHex) riddlePreview.innerHTML = getSVGString(currentRiddleHex, true); });
+    hlInp.addEventListener('input', () => { renderGenerator(); if(currentRiddleHex) riddlePreview.innerHTML = getSVGString(currentRiddleHex, true); });
+    nameCheck.addEventListener('change', renderGenerator);
+
+    // 3. 初始渲染製圖模式
+    renderGenerator();
+</script>
+
+</body>
+</html>
